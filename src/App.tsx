@@ -21,7 +21,7 @@ export function App() {
   const [groupId, setGroupId] = useState<string>('a4');
   const activeGroup = useMemo(() => getGroupById(groupId), [groupId]);
 
-  const [themeId, setThemeId] = useState<ThemeId>('sketchbook');
+  const [themeId, setThemeId] = useState<ThemeId>('3b1b');
   const activeTheme = THEMES[themeId];
 
   useEffect(() => {
