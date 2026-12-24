@@ -1,4 +1,4 @@
-import { THEME } from '../config/theme.ts';
+import type { ThemeConfig } from '../config/theme.ts';
 import type { GroupDefinition, SubgroupClass, SubgroupInstance, SymmetryElement } from '../core/types.ts';
 import { AxisBadge } from './AxisBadge.tsx';
 
@@ -7,6 +7,7 @@ interface InspectorPanelProps {
   subgroupClass: SubgroupClass;
   subgroup: SubgroupInstance;
   activeElement: SymmetryElement;
+  theme: ThemeConfig;
   onSelectElement: (index: number) => void;
 }
 
@@ -15,6 +16,7 @@ export function InspectorPanel({
   subgroupClass,
   subgroup,
   activeElement,
+  theme,
   onSelectElement,
 }: InspectorPanelProps) {
   const { axisConstruction } = activeElement;
@@ -27,7 +29,7 @@ export function InspectorPanel({
         <section className="element-hero">
           <div className="element-hero-top">
             <div className="element-cycle">{activeElement.cycleNotation}</div>
-            <AxisBadge kind={axisConstruction.kind} label={axisConstruction.label} />
+            <AxisBadge kind={axisConstruction.kind} label={axisConstruction.label} theme={theme} />
           </div>
           <p className="info-card-body">{activeElement.summary}</p>
 
@@ -103,7 +105,7 @@ export function InspectorPanel({
           <div className="elements-grid">
             {subgroupElements.map((el, idx) => {
               const isActive = el.id === activeElement.id;
-              const color = THEME.axisColors[el.axisConstruction.kind];
+              const color = theme.axisColors[el.axisConstruction.kind];
               return (
                 <button
                   key={el.id}

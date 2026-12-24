@@ -4,6 +4,7 @@ import {
   Compass,
   Ghost,
   Layers,
+  Palette,
   Pause,
   Play,
   RotateCcw,
@@ -12,12 +13,19 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GroupViewport3D } from './components/GroupViewport3D.tsx';
 import { InspectorPanel } from './components/InspectorPanel.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
-import { THEME } from './config/theme.ts';
+import { THEMES, type ThemeId } from './config/theme.ts';
 import { GROUP_REGISTRY, getGroupById } from './core/registry.ts';
 
 export function App() {
   const [groupId, setGroupId] = useState<string>('a4');
   const activeGroup = useMemo(() => getGroupById(groupId), [groupId]);
+
+  const [themeId, setThemeId] = useState<ThemeId>('sketchbook');
+  const activeTheme = THEMES[themeId];
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', themeId);
+  }, [themeId]);
 
   const [subgroupId, setSubgroupId] = useState<string>(() => activeGroup.defaultSubgroupId);
   const [elementIndex, setElementIndex] = useState<number>(1); // Start on first non-trivial rotation
@@ -84,9 +92,9 @@ export function App() {
     if (!isPlaying) return;
     const interval = window.setInterval(() => {
       handleNext();
-    }, THEME.motion.rotationDurationMs + THEME.motion.autoplayPauseMs);
+    }, activeTheme.motion.rotationDurationMs + activeTheme.motion.autoplayPauseMs);
     return () => window.clearInterval(interval);
-  }, [isPlaying, handleNext]);
+  }, [isPlaying, handleNext, activeTheme]);
 
   // Keyboard shortcuts: ← / → step, Space play/pause, R replay
   useEffect(() => {
@@ -128,6 +136,7 @@ export function App() {
           showGhost={showGhost}
           showAllSubgroupAxes={showAllSubgroupAxes}
           showFrames={showFrames}
+          theme={activeTheme}
         />
 
         {/* Top HUD overlay */}
@@ -144,6 +153,14 @@ export function App() {
           </div>
 
           <div className="hud-toggles">
+            <button
+              type="button"
+              className={`toggle-btn ${themeId === 'sketchbook' ? 'active' : ''}`}
+              onClick={() => setThemeId((prev) => (prev === '3b1b' ? 'sketchbook' : '3b1b'))}
+              title="Switch between Colourful Sketchbook and 3B1B Dark themes"
+            >
+              <Palette size={13} /> {themeId === 'sketchbook' ? 'Sketchbook' : '3B1B Dark'}
+            </button>
             <button
               type="button"
               className={`toggle-btn ${showGhost ? 'active' : ''}`}
@@ -207,26 +224,26 @@ export function App() {
             {activeGroup.id === 'a4' ? (
               <>
                 <span className="legend-item">
-                  <span className="legend-dot" style={{ background: THEME.axisColors['vertex-to-face'] }} />
+                  <span className="legend-dot" style={{ background: activeTheme.axisColors['vertex-to-face'] }} />
                   Vertex → Face (120°)
                 </span>
                 <span className="legend-item">
-                  <span className="legend-dot" style={{ background: THEME.axisColors['edge-midpoint'] }} />
+                  <span className="legend-dot" style={{ background: activeTheme.axisColors['edge-midpoint'] }} />
                   Opposite Edges (180°)
                 </span>
               </>
             ) : (
               <>
                 <span className="legend-item">
-                  <span className="legend-dot" style={{ background: THEME.axisColors['vertex-to-vertex'] }} />
+                  <span className="legend-dot" style={{ background: activeTheme.axisColors['vertex-to-vertex'] }} />
                   Vertices (72° / 144°)
                 </span>
                 <span className="legend-item">
-                  <span className="legend-dot" style={{ background: THEME.axisColors['face-to-face'] }} />
+                  <span className="legend-dot" style={{ background: activeTheme.axisColors['face-to-face'] }} />
                   Faces (120°)
                 </span>
                 <span className="legend-item">
-                  <span className="legend-dot" style={{ background: THEME.axisColors['edge-midpoint'] }} />
+                  <span className="legend-dot" style={{ background: activeTheme.axisColors['edge-midpoint'] }} />
                   Edges (180°)
                 </span>
               </>
@@ -240,6 +257,7 @@ export function App() {
         subgroupClass={subgroupClass}
         subgroup={subgroup}
         activeElement={activeElement}
+        theme={activeTheme}
         onSelectElement={handleSelectElement}
       />
     </div>

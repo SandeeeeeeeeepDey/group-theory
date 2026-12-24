@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { THEME } from '../config/theme.ts';
+import type { ThemeConfig } from '../config/theme.ts';
 import { canonicalAxis } from '../core/math3d.ts';
 import type {
   GroupDefinition,
@@ -19,6 +19,7 @@ interface GroupViewport3DProps {
   showGhost: boolean;
   showAllSubgroupAxes: boolean;
   showFrames: boolean;
+  theme: ThemeConfig;
 }
 
 /** Convert our row-major Mat3 into a Three.js Quaternion. */
@@ -42,17 +43,17 @@ function toVec3(v: Vec3): THREE.Vector3 {
 }
 
 /** Build a crisp high-DPI canvas sprite label for vertex numbers (1, 2, 3, 4). */
-function createLabelSprite(text: string, color = '#eef2f9', accent = '#58C4DD'): THREE.Sprite {
+function createLabelSprite(text: string, color: string, accent: string, bg: string): THREE.Sprite {
   const size = 128;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
 
-  // Soft dark circle pill with glowing accent rim
+  // Soft circle pill with crisp rim
   ctx.beginPath();
   ctx.arc(size / 2, size / 2, 42, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(11, 14, 20, 0.9)';
+  ctx.fillStyle = bg;
   ctx.fill();
   ctx.lineWidth = 5;
   ctx.strokeStyle = accent;
@@ -189,14 +190,21 @@ export function GroupViewport3D({
   showGhost,
   showAllSubgroupAxes,
   showFrames,
+  theme,
 }: GroupViewport3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const themeRef = useRef<ThemeConfig>(theme);
+  themeRef.current = theme;
 
   const sceneRefs = useRef<{
     scene: THREE.Scene;
     camera: THREE.PerspectiveCamera;
     renderer: THREE.WebGLRenderer;
     controls: OrbitControls;
+    ambient: THREE.AmbientLight;
+    keyLight: THREE.DirectionalLight;
+    rimLight: THREE.DirectionalLight;
+    eqRingMat: THREE.MeshBasicMaterial;
     solidGroup: THREE.Group;
     ghostGroup: THREE.Group;
     axisGroup: THREE.Group;
@@ -247,13 +255,13 @@ export function GroupViewport3D({
 
     // Subtle faint reference coordinate grid circle on XZ plane
     const ringGeo = new THREE.RingGeometry(1.0, 1.008, 96);
-    const ringMat = new THREE.MeshBasicMaterial({
-      color: '#58c4dd',
+    const eqRingMat = new THREE.MeshBasicMaterial({
+      color: themeRef.current.colors.eqRingColor,
       side: THREE.DoubleSide,
       transparent: true,
-      opacity: 0.11,
+      opacity: themeRef.current.colors.eqRingOpacity,
     });
-    const eqRing = new THREE.Mesh(ringGeo, ringMat);
+    const eqRing = new THREE.Mesh(ringGeo, eqRingMat);
     eqRing.rotation.x = Math.PI / 2;
     scene.add(eqRing);
 
@@ -274,6 +282,10 @@ export function GroupViewport3D({
       camera,
       renderer,
       controls,
+      ambient,
+      keyLight,
+      rimLight,
+      eqRingMat,
       solidGroup,
       ghostGroup,
       axisGroup,
@@ -293,7 +305,7 @@ export function GroupViewport3D({
 
       if (state.animating) {
         const elapsed = now - state.animStartMs;
-        const t = Math.min(elapsed / THEME.motion.rotationDurationMs, 1);
+        const t = Math.min(elapsed / themeRef.current.motion.rotationDurationMs, 1);
         const eased = easeInOutCubic(t);
         state.solidGroup.quaternion.slerpQuaternions(
           state.startQuat,
@@ -334,12 +346,27 @@ export function GroupViewport3D({
     };
   }, []);
 
-  // Rebuild polyhedron mesh, ghost wireframe, and optional frames when group or toggles change
+  // Update scene lights when theme changes
+  useEffect(() => {
+    const state = sceneRefs.current;
+    if (!state) return;
+    state.ambient.color.set(theme.colors.ambientLight);
+    state.ambient.intensity = theme.colors.ambientIntensity;
+    state.keyLight.color.set(theme.colors.keyLight);
+    state.keyLight.intensity = theme.colors.keyIntensity;
+    state.rimLight.color.set(theme.colors.rimLight);
+    state.rimLight.intensity = theme.colors.rimIntensity;
+    state.eqRingMat.color.set(theme.colors.eqRingColor);
+    state.eqRingMat.opacity = theme.colors.eqRingOpacity;
+  }, [theme]);
+
+  // Rebuild polyhedron mesh, ghost wireframe, and optional frames when group, toggles, or theme change
   useEffect(() => {
     const state = sceneRefs.current;
     if (!state) return;
 
     const { solidGroup, ghostGroup, framesGroup } = state;
+    const prevQuat = solidGroup.quaternion.clone();
     clearGroup(solidGroup);
     clearGroup(ghostGroup);
     clearGroup(framesGroup);
@@ -361,18 +388,18 @@ export function GroupViewport3D({
     faceGeo.computeVertexNormals();
 
     const faceMat = new THREE.MeshPhysicalMaterial({
-      color: '#1b2b44',
-      emissive: '#0c1828',
-      roughness: 0.35,
-      metalness: 0.15,
+      color: theme.colors.solidFill,
+      emissive: theme.colors.solidEmissive,
+      roughness: theme.id === 'sketchbook' ? 0.72 : 0.35,
+      metalness: theme.id === 'sketchbook' ? 0.0 : 0.15,
       transparent: true,
-      opacity: 0.56,
+      opacity: theme.colors.solidOpacity,
       side: THREE.DoubleSide,
       depthWrite: false,
     });
     solidGroup.add(new THREE.Mesh(faceGeo, faceMat));
 
-    // 2. Crisp luminous edges
+    // 2. Crisp edges (luminous cyan in 3B1B Dark, fountain-pen ink in Sketchbook)
     const edgeVerts: number[] = [];
     for (const [i, j] of geometry.edges) {
       const a = geometry.vertices[i];
@@ -382,19 +409,19 @@ export function GroupViewport3D({
     const edgeGeo = new THREE.BufferGeometry();
     edgeGeo.setAttribute('position', new THREE.Float32BufferAttribute(edgeVerts, 3));
     const edgeMat = new THREE.LineBasicMaterial({
-      color: THEME.colors.cyan,
+      color: theme.colors.solidWire,
       transparent: true,
-      opacity: 0.9,
+      opacity: theme.colors.solidWireOpacity,
     });
     solidGroup.add(new THREE.LineSegments(edgeGeo, edgeMat));
 
     // 3. Vertex spheres (+ crisp numeric labels for A₄)
     const sphereGeo = new THREE.SphereGeometry(group.id === 'a4' ? 0.055 : 0.036, 18, 18);
     const sphereMat = new THREE.MeshStandardMaterial({
-      color: '#eef6ff',
-      emissive: '#58c4dd',
-      emissiveIntensity: 0.35,
-      roughness: 0.2,
+      color: theme.colors.vertexColor,
+      emissive: theme.colors.vertexEmissive,
+      emissiveIntensity: theme.colors.vertexEmissiveIntensity,
+      roughness: 0.28,
     });
     geometry.vertices.forEach((v, idx) => {
       const p = toVec3(v);
@@ -404,7 +431,12 @@ export function GroupViewport3D({
 
       if (geometry.labelVertices) {
         const label = geometry.vertexLabels?.[idx] ?? String(idx + 1);
-        const sprite = createLabelSprite(label);
+        const sprite = createLabelSprite(
+          label,
+          theme.colors.labelText,
+          theme.colors.labelBorder,
+          theme.colors.labelBg,
+        );
         sprite.position.copy(p.clone().multiplyScalar(1.22));
         solidGroup.add(sprite);
       }
@@ -415,9 +447,9 @@ export function GroupViewport3D({
       const ghostGeo = new THREE.BufferGeometry();
       ghostGeo.setAttribute('position', new THREE.Float32BufferAttribute(edgeVerts, 3));
       const ghostMat = new THREE.LineBasicMaterial({
-        color: '#8aa2c8',
+        color: theme.colors.ghostWire,
         transparent: true,
-        opacity: 0.22,
+        opacity: theme.colors.ghostWireOpacity,
       });
       ghostGroup.add(new THREE.LineSegments(ghostGeo, ghostMat));
     }
@@ -427,14 +459,14 @@ export function GroupViewport3D({
       for (const frame of geometry.frames) {
         for (const ax of frame.axes) {
           const p = toVec3(ax).multiplyScalar(1.22);
-          framesGroup.add(createRod(p.clone().negate(), p, 0.0085, frame.color, 0.65));
+          framesGroup.add(createRod(p.clone().negate(), p, 0.0085, frame.color, 0.68));
         }
       }
     }
 
-    solidGroup.quaternion.identity();
-    framesGroup.quaternion.identity();
-  }, [group, showGhost, showFrames]);
+    solidGroup.quaternion.copy(prevQuat);
+    framesGroup.quaternion.copy(prevQuat);
+  }, [group, showGhost, showFrames, theme]);
 
   // Rebuild subgroup's full set of distinct axes (toggleable overlay)
   useEffect(() => {
@@ -456,10 +488,10 @@ export function GroupViewport3D({
       seen.add(key);
 
       const p = toVec3(canon).multiplyScalar(halfLen);
-      const color = THEME.axisColors[el.axisConstruction.kind];
+      const color = theme.axisColors[el.axisConstruction.kind];
       subgroupAxesGroup.add(createRod(p.clone().negate(), p, 0.008, color, 0.36));
     }
-  }, [group, subgroup, showAllSubgroupAxes]);
+  }, [group, subgroup, showAllSubgroupAxes, theme]);
 
   // Rebuild active rotation axis, geometric construction anchors, and trigger animation
   useEffect(() => {
@@ -469,7 +501,7 @@ export function GroupViewport3D({
     clearGroup(axisGroup);
 
     const { axisConstruction } = activeElement;
-    const axisColor = THEME.axisColors[axisConstruction.kind];
+    const axisColor = theme.axisColors[axisConstruction.kind];
 
     if (activeElement.order > 1) {
       const k = toVec3(activeElement.axis).normalize();
@@ -480,7 +512,7 @@ export function GroupViewport3D({
       // Luminous core axis rod
       axisGroup.add(createRod(pNeg, pPos, 0.017, axisColor, 0.96));
       // Soft outer glow sheath
-      axisGroup.add(createRod(pNeg, pPos, 0.042, axisColor, 0.16));
+      axisGroup.add(createRod(pNeg, pPos, 0.042, axisColor, theme.colors.axisGlowOpacity));
 
       // Subtle end cones
       const tipGeo = new THREE.ConeGeometry(0.055, 0.14, 20);
@@ -506,7 +538,7 @@ export function GroupViewport3D({
     for (const pt of axisConstruction.anchorPoints) {
       const anchorMesh = new THREE.Mesh(
         anchorGeo,
-        new THREE.MeshBasicMaterial({ color: THEME.colors.anchorHighlight }),
+        new THREE.MeshBasicMaterial({ color: theme.colors.anchorHighlight }),
       );
       anchorMesh.position.copy(toVec3(pt));
       axisGroup.add(anchorMesh);
@@ -515,9 +547,9 @@ export function GroupViewport3D({
       const halo = new THREE.Mesh(
         new THREE.SphereGeometry(0.115, 20, 20),
         new THREE.MeshBasicMaterial({
-          color: THEME.colors.anchorHighlight,
+          color: theme.colors.anchorHighlight,
           transparent: true,
-          opacity: 0.24,
+          opacity: theme.colors.anchorHaloOpacity,
         }),
       );
       halo.position.copy(toVec3(pt));
@@ -529,7 +561,7 @@ export function GroupViewport3D({
       for (const [i, j] of axisConstruction.highlightEdges) {
         const a = toVec3(group.geometry.vertices[i]);
         const b = toVec3(group.geometry.vertices[j]);
-        axisGroup.add(createRod(a, b, 0.028, THEME.colors.coral, 0.95));
+        axisGroup.add(createRod(a, b, 0.028, theme.axisColors['edge-midpoint'], 0.95));
       }
     }
 
@@ -550,7 +582,7 @@ export function GroupViewport3D({
         const fMat = new THREE.MeshBasicMaterial({
           color: axisColor,
           transparent: true,
-          opacity: 0.34,
+          opacity: theme.colors.faceHighlightOpacity,
           side: THREE.DoubleSide,
           depthWrite: false,
         });
@@ -565,7 +597,7 @@ export function GroupViewport3D({
     framesGroup.quaternion.identity();
     state.animStartMs = performance.now();
     state.animating = activeElement.order > 1;
-  }, [group, activeElement, animationTrigger]);
+  }, [group, activeElement, animationTrigger, theme]);
 
   return <div ref={containerRef} className="stage-canvas" />;
 }

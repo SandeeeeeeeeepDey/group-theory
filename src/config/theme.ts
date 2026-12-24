@@ -1,50 +1,148 @@
 /**
- * 3Blue1Brown-inspired mathematical visualization theme configuration.
+ * Configurable visual themes for the A4 & A5 Symmetry Visualizer.
  *
- * Teammates can tune colors, lighting, typography, and motion timing here
- * without touching any group math or 3D rendering code.
+ * Teammates can tune colors, lighting, typography, and motion timing here—or add
+ * an entirely new theme entry to `THEMES`—without touching any group math.
  */
-export const THEME = {
+
+export type ThemeId = '3b1b' | 'sketchbook';
+
+export type AxisKind =
+  | 'identity'
+  | 'vertex-to-face'
+  | 'edge-midpoint'
+  | 'vertex-to-vertex'
+  | 'face-to-face';
+
+export interface ThemeConfig {
+  id: ThemeId;
+  label: string;
   colors: {
-    background: '#0b0e14',
-    backgroundGlow: '#131926',
-    surface: '#111620',
-    surfaceElevated: '#171d2a',
-    border: 'rgba(130, 160, 210, 0.16)',
-    borderStrong: 'rgba(88, 196, 221, 0.42)',
-    textPrimary: '#eef2f9',
-    textSecondary: '#9aa8c0',
-    textMuted: '#6a7890',
-
-    // Classic 3B1B mathematical accent palette
-    cyan: '#58C4DD',      // Vertex-related axes / primary highlights
-    gold: '#F4D03F',      // Face-centroid axes / order-3 rotations
-    coral: '#FC6255',     // Edge-midpoint axes / order-2 rotations
-    emerald: '#83C167',   // Order-5 / icosahedral highlights / verified states
-    violet: '#9A72AC',    // Identity / subgroup frames / secondary overlays
-
-    // 3D solid materials
-    solidFill: '#182438',
-    solidWire: '#58C4DD',
-    solidWireDim: 'rgba(88, 196, 221, 0.25)',
-    anchorHighlight: '#F4D03F',
-  },
-  axisColors: {
-    identity: '#9A72AC',
-    'vertex-to-face': '#58C4DD',
-    'edge-midpoint': '#FC6255',
-    'vertex-to-vertex': '#83C167',
-    'face-to-face': '#F4D03F',
-  },
+    solidFill: string;
+    solidEmissive: string;
+    solidOpacity: number;
+    solidWire: string;
+    solidWireOpacity: number;
+    ghostWire: string;
+    ghostWireOpacity: number;
+    vertexColor: string;
+    vertexEmissive: string;
+    vertexEmissiveIntensity: number;
+    labelBg: string;
+    labelText: string;
+    labelBorder: string;
+    anchorHighlight: string;
+    anchorHaloOpacity: number;
+    eqRingColor: string;
+    eqRingOpacity: number;
+    ambientLight: string;
+    ambientIntensity: number;
+    keyLight: string;
+    keyIntensity: number;
+    rimLight: string;
+    rimIntensity: number;
+    axisGlowOpacity: number;
+    faceHighlightOpacity: number;
+  };
+  axisColors: Record<AxisKind, string>;
   motion: {
     /** Duration (ms) for animating from identity to a target symmetry element */
-    rotationDurationMs: 1150,
+    rotationDurationMs: number;
     /** Pause (ms) between steps when auto-playing through a subgroup */
-    autoplayPauseMs: 900,
+    autoplayPauseMs: number;
     /** Gentle idle float/tilt disabled by default for mathematical precision */
-    autoOrbitSpeed: 0.12,
-  },
+    autoOrbitSpeed: number;
+  };
+}
+
+const SHARED_MOTION = {
+  rotationDurationMs: 1150,
+  autoplayPauseMs: 900,
+  autoOrbitSpeed: 0.12,
 } as const;
 
-export type AxisKind = keyof typeof THEME.axisColors;
+export const THEMES: Record<ThemeId, ThemeConfig> = {
+  '3b1b': {
+    id: '3b1b',
+    label: '3B1B Dark',
+    colors: {
+      solidFill: '#1b2b44',
+      solidEmissive: '#0c1828',
+      solidOpacity: 0.56,
+      solidWire: '#58C4DD',
+      solidWireOpacity: 0.9,
+      ghostWire: '#8aa2c8',
+      ghostWireOpacity: 0.22,
+      vertexColor: '#eef6ff',
+      vertexEmissive: '#58c4dd',
+      vertexEmissiveIntensity: 0.35,
+      labelBg: 'rgba(11, 14, 20, 0.92)',
+      labelText: '#eef2f9',
+      labelBorder: '#58C4DD',
+      anchorHighlight: '#F4D03F',
+      anchorHaloOpacity: 0.24,
+      eqRingColor: '#58c4dd',
+      eqRingOpacity: 0.11,
+      ambientLight: '#b8d0f0',
+      ambientIntensity: 0.85,
+      keyLight: '#eef6ff',
+      keyIntensity: 1.35,
+      rimLight: '#58c4dd',
+      rimIntensity: 0.7,
+      axisGlowOpacity: 0.16,
+      faceHighlightOpacity: 0.34,
+    },
+    axisColors: {
+      identity: '#9A72AC',
+      'vertex-to-face': '#58C4DD',
+      'edge-midpoint': '#FC6255',
+      'vertex-to-vertex': '#83C167',
+      'face-to-face': '#F4D03F',
+    },
+    motion: SHARED_MOTION,
+  },
+  sketchbook: {
+    id: 'sketchbook',
+    label: 'Sketchbook',
+    colors: {
+      solidFill: '#fff4dc',
+      solidEmissive: '#f0dfbd',
+      solidOpacity: 0.42,
+      solidWire: '#23211e',
+      solidWireOpacity: 0.92,
+      ghostWire: '#8c7e6a',
+      ghostWireOpacity: 0.34,
+      vertexColor: '#2d6fa3',
+      vertexEmissive: '#1e5f8f',
+      vertexEmissiveIntensity: 0.12,
+      labelBg: 'rgba(253, 248, 236, 0.96)',
+      labelText: '#23211e',
+      labelBorder: '#23211e',
+      anchorHighlight: '#e89b1c',
+      anchorHaloOpacity: 0.28,
+      eqRingColor: '#8c7e6a',
+      eqRingOpacity: 0.22,
+      ambientLight: '#fff8ec',
+      ambientIntensity: 1.15,
+      keyLight: '#fffdf7',
+      keyIntensity: 0.9,
+      rimLight: '#f2c078',
+      rimIntensity: 0.55,
+      axisGlowOpacity: 0.18,
+      faceHighlightOpacity: 0.38,
+    },
+    axisColors: {
+      identity: '#7b4b94',       // Plum ink
+      'vertex-to-face': '#1e78b4', // Cerulean fountain pen
+      'edge-midpoint': '#d94b3d',  // Vermilion marker
+      'vertex-to-vertex': '#2f8f5b', // Botanical green marker
+      'face-to-face': '#d99100',   // Ochre highlighter
+    },
+    motion: SHARED_MOTION,
+  },
+};
 
+export const THEME_LIST: readonly ThemeConfig[] = [THEMES['3b1b'], THEMES.sketchbook];
+
+/** Default theme kept for backward-compatible static imports. */
+export const THEME: ThemeConfig = THEMES['3b1b'];
