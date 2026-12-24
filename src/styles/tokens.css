@@ -1,0 +1,48 @@
+:root {
+  /* 3Blue1Brown-inspired mathematical palette */
+  --bg: #0b0e14;
+  --bg-glow: #141b28;
+  --surface: rgba(16, 21, 31, 0.92);
+  --surface-elevated: rgba(23, 30, 44, 0.95);
+  --surface-hover: rgba(34, 45, 66, 0.9);
+  --border: rgba(130, 160, 210, 0.16);
+  --border-strong: rgba(88, 196, 221, 0.48);
+
+  --text-primary: #eef2f9;
+  --text-secondary: #9aa8c0;
+  --text-muted: #6a7890;
+
+  --cyan: #58c4dd;
+  --gold: #f4d03f;
+  --coral: #fc6255;
+  --emerald: #83c167;
+  --violet: #9a72ac;
+
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-math: 'Source Serif 4', 'CMU Serif', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
