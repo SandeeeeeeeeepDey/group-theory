@@ -4,10 +4,11 @@ import {
   Compass,
   Ghost,
   Layers,
-  Palette,
+  Moon,
   Pause,
   Play,
   RotateCcw,
+  Sun,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GroupViewport3D } from './components/GroupViewport3D.tsx';
@@ -157,9 +158,22 @@ export function App() {
               type="button"
               className={`toggle-btn ${themeId === 'sketchbook' ? 'active' : ''}`}
               onClick={() => setThemeId((prev) => (prev === '3b1b' ? 'sketchbook' : '3b1b'))}
-              title="Switch between Colourful Sketchbook and 3B1B Dark themes"
+              title={
+                themeId === 'sketchbook'
+                  ? 'Switch to Night theme (3B1B Dark)'
+                  : 'Switch to Day theme (Colourful Sketchbook)'
+              }
+              aria-label="Toggle Day and Night theme"
             >
-              <Palette size={13} /> {themeId === 'sketchbook' ? 'Sketchbook' : '3B1B Dark'}
+              {themeId === 'sketchbook' ? (
+                <>
+                  <Sun size={13} /> Day
+                </>
+              ) : (
+                <>
+                  <Moon size={13} /> Night
+                </>
+              )}
             </button>
             <button
               type="button"
