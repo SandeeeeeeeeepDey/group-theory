@@ -11,6 +11,32 @@ An interactive, **3Blue1Brown-inspired 3D group theory visualizer** to explore e
 
 **Search keywords:** group theory, alternating group A4, alternating group A5, tetrahedron symmetry group, icosahedron symmetry group, subgroup lattice, 3D math visualizer, 3Blue1Brown style, abstract algebra, rotational symmetries, Klein four-group V4.
 
+---
+
+## Visual Walkthrough
+
+### Order-2 Rotation — Opposite Edge-Midpoint Axis (180°)
+Connects the midpoints of two antipodal parallel edges, swapping four of the 5 orthogonal frames in two pairs while fixing the fifth.
+
+![A5 order-2 180-degree rotation about opposite edge midpoints](assets/screenshots/a5-order-2-edge-midpoint-axis.png)
+
+### Order-3 Rotation — Opposite Face-Centroid Axis (±120°)
+Passes through the centroids of two opposite equilateral triangular faces, cycling three of the 5 orthogonal frames.
+
+![A5 order-3 120-degree rotation about opposite face centroids](assets/screenshots/a5-order-3-face-centroid-axis.png)
+
+### Order-5 Rotation — Opposite Vertex Axis (±72°, ±144°)
+Connects two antipodal vertices (each shared by 5 triangular faces), cycling all 5 orthogonal frames in a single 5-cycle.
+
+![A5 order-5 rotation about opposite vertices](assets/screenshots/a5-order-5-vertex-axis.png)
+
+### Subgroup Explorer — A₄ Embedded Inside A₅
+Select any conjugacy class and copy in the left sidebar — here, one of the 5 copies of **A₄** fixing orthogonal Frame #1 — and step through all of its rotations with **Next / Prev / Play**.
+
+![A4 subgroup embedded inside A5 icosahedron visualizer](assets/screenshots/a5-subgroup-a4-embedded.png)
+
+---
+
 ## Folder Structure
 
 One clean folder per group under `src/groups/`:
@@ -61,4 +87,3 @@ npm run dev           # Starts the interactive 3D webapp
 1. Create a new folder `src/groups/<id>/` with `geometry.ts`, `elements.ts`, `subgroups.ts`, and `index.ts` exporting a `GroupDefinition`.
 2. Import it and append it to `GROUP_REGISTRY` in `src/core/registry.ts`.
 3. Run `npm run verify:math` to automatically verify closure, uniqueness, and matrix-permutation isomorphism.
-
