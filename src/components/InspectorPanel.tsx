@@ -1,26 +1,69 @@
-import type { ThemeConfig } from '../config/theme.ts';
-import type { GroupDefinition, SubgroupClass, SubgroupInstance, SymmetryElement } from '../core/types.ts';
+import { useEffect, useMemo, useRef } from 'react';
+import { contrastingInk, type AxisKind, type ThemeConfig } from '../config/theme.ts';
+import {
+  AXIS_KIND_META,
+  groupElementsByAxisPattern,
+} from '../core/axisPatterns.ts';
+import type {
+  GroupDefinition,
+  SubgroupClass,
+  SubgroupInstance,
+  SymmetryElement,
+  ViewMode,
+} from '../core/types.ts';
 import { AxisBadge } from './AxisBadge.tsx';
 
 interface InspectorPanelProps {
   group: GroupDefinition;
   subgroupClass: SubgroupClass;
   subgroup: SubgroupInstance;
+  subgroupElements: readonly SymmetryElement[];
+  filteredElements: readonly SymmetryElement[];
+  availableKinds: readonly AxisKind[];
+  axisKindFilter: 'all' | AxisKind;
   activeElement: SymmetryElement;
+  viewMode: ViewMode;
   theme: ThemeConfig;
-  onSelectElement: (index: number) => void;
+  onSelectElementById: (elementId: string) => void;
+  onChangeAxisKindFilter: (next: 'all' | AxisKind) => void;
 }
 
 export function InspectorPanel({
   group,
   subgroupClass,
   subgroup,
+  subgroupElements,
+  filteredElements,
+  availableKinds,
+  axisKindFilter,
   activeElement,
+  viewMode,
   theme,
-  onSelectElement,
+  onSelectElementById,
+  onChangeAxisKindFilter,
 }: InspectorPanelProps) {
-  const { axisConstruction } = activeElement;
-  const subgroupElements = subgroup.elementIds.map((id) => group.elementMap.get(id)!);
+  const { axisConstruction, pattern } = activeElement;
+  const activeChipRef = useRef<HTMLButtonElement | null>(null);
+
+  const sections = useMemo(
+    () => groupElementsByAxisPattern(filteredElements),
+    [filteredElements],
+  );
+
+  // Count how many elements belong to each axis kind for filter pill badges
+  const kindCounts = useMemo(() => {
+    const map = new Map<AxisKind, number>();
+    for (const el of subgroupElements) {
+      const k = el.axisConstruction.kind;
+      map.set(k, (map.get(k) ?? 0) + 1);
+    }
+    return map;
+  }, [subgroupElements]);
+
+  // Smoothly keep the active rotation chip visible while stepping with buttons or keys
+  useEffect(() => {
+    activeChipRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [activeElement.id, axisKindFilter, subgroup.id]);
 
   return (
     <aside className="inspector">
@@ -49,6 +92,27 @@ export function InspectorPanel({
               </div>
             </div>
           </div>
+
+          {activeElement.order > 1 && (
+            <div className="pattern-strip">
+              <span
+                className="pattern-strip-badge"
+                style={{
+                  backgroundColor: theme.axisColors[axisConstruction.kind],
+                  color: contrastingInk(theme.axisColors[axisConstruction.kind]),
+                }}
+              >
+                #{pattern.familyIndex}
+              </span>
+              <span className="pattern-strip-text">
+                <strong>{AXIS_KIND_META[axisConstruction.kind].sectionTitle}</strong> ·{' '}
+                {pattern.shortAxisLabel}
+                <span className="pattern-strip-sub">
+                  Axis {pattern.familyIndex} of {pattern.familyTotal} (clockwise from corner 1)
+                </span>
+              </span>
+            </div>
+          )}
         </section>
 
         {/* How the Axis is Made */}
@@ -93,7 +157,7 @@ export function InspectorPanel({
           </div>
         </section>
 
-        {/* Subgroup Elements Selector */}
+        {/* Elements grouped cleanly per type — sequential left-to-right, top-to-bottom */}
         <section className="info-card">
           <div className="section-label" style={{ marginBottom: 4 }}>
             <span>Elements in {subgroup.name}</span>
@@ -102,31 +166,118 @@ export function InspectorPanel({
           <p className="info-card-body" style={{ fontSize: 11.5 }}>
             {subgroupClass.geometricMeaning}
           </p>
-          <div className="elements-grid">
-            {subgroupElements.map((el, idx) => {
-              const isActive = el.id === activeElement.id;
-              const color = theme.axisColors[el.axisConstruction.kind];
+
+          {availableKinds.length > 1 && (
+            <div className="axis-filter-row" role="tablist" aria-label="Filter by axis type">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={axisKindFilter === 'all'}
+                className={`filter-pill ${axisKindFilter === 'all' ? 'active' : ''}`}
+                onClick={() => onChangeAxisKindFilter('all')}
+              >
+                All ({subgroupElements.length})
+              </button>
+              {availableKinds.map((kind) => {
+                const isActive = axisKindFilter === kind;
+                const color = theme.axisColors[kind];
+                return (
+                  <button
+                    key={kind}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    className={`filter-pill ${isActive ? 'active' : ''}`}
+                    style={
+                      isActive
+                        ? { borderColor: color, color, backgroundColor: `${color}1f` }
+                        : undefined
+                    }
+                    onClick={() => onChangeAxisKindFilter(kind)}
+                    title={AXIS_KIND_META[kind].hint}
+                  >
+                    <span className="filter-pill-dot" style={{ backgroundColor: color }} />
+                    {AXIS_KIND_META[kind].shortLabel} ({kindCounts.get(kind) ?? 0})
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="pattern-sections">
+            {sections.map((section) => {
+              const color = theme.axisColors[section.kind];
+              const isIdentity = section.kind === 'identity';
+              const flatElements = section.subPatterns.flatMap((sp) =>
+                sp.axes.flatMap((ax) => ax.elements),
+              );
+
               return (
-                <button
-                  key={el.id}
-                  type="button"
-                  className={`element-chip ${isActive ? 'active' : ''}`}
-                  onClick={() => onSelectElement(idx)}
-                  title={`${el.cycleNotation} · ${el.angleLabel} · ${el.axisConstruction.label}`}
-                >
-                  <span className="element-chip-dot" style={{ backgroundColor: color }} />
-                  {el.cycleNotation}
-                </button>
+                <div key={section.kind} className="pattern-section">
+                  <div className="pattern-section-header">
+                    <span className="pattern-section-title">
+                      <span className="element-chip-dot" style={{ backgroundColor: color }} />
+                      {section.meta.sectionTitle}
+                    </span>
+                    <span className="pattern-section-meta">
+                      {isIdentity
+                        ? '1'
+                        : `${section.totalAxes} ${section.totalAxes === 1 ? 'axis' : 'axes'} · ${section.totalElements}`}
+                    </span>
+                  </div>
+
+                  <div className="seq-grid">
+                    {flatElements.map((el) => {
+                      const isActive = el.id === activeElement.id;
+                      return (
+                        <button
+                          key={el.id}
+                          ref={isActive ? activeChipRef : undefined}
+                          type="button"
+                          className={`element-chip ${isActive ? 'active' : ''}`}
+                          style={
+                            isActive
+                              ? {
+                                  borderColor: color,
+                                  backgroundColor: `${color}24`,
+                                  boxShadow: `0 0 0 1px ${color}40 inset`,
+                                }
+                              : undefined
+                          }
+                          onClick={() => onSelectElementById(el.id)}
+                          title={`${el.cycleNotation} · ${el.angleLabel} · #${el.pattern.familyIndex} ${el.pattern.shortAxisLabel}`}
+                        >
+                          {!isIdentity && (
+                            <span
+                              className="chip-index"
+                              style={{
+                                backgroundColor: isActive ? color : `${color}22`,
+                                color: isActive ? contrastingInk(color) : color,
+                              }}
+                            >
+                              {el.pattern.familyIndex}
+                            </span>
+                          )}
+                          <span className="chip-cycle">{el.cycleNotation}</span>
+                          {!isIdentity && el.order > 2 && (
+                            <span className="chip-angle" style={{ color }}>
+                              {el.angleLabel}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               );
             })}
           </div>
         </section>
 
         <div className="keyboard-hint">
-          Drag to orbit · Scroll to zoom · ← / → to step · Space to play
+          {viewMode === 'fixed' ? 'Fixed view' : 'Referential view'} · ← / → element · ↑ / ↓ axis · F mode · Space play · R replay
         </div>
       </div>
     </aside>
   );
 }
-

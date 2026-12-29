@@ -22,7 +22,7 @@ export const a4Group: GroupDefinition = {
     'Every orientation-preserving rotation of the regular tetrahedron induces a unique even permutation of its 4 labeled vertices. That gives an exact isomorphism between the rotation group T and A₄.',
   keyTheoremNote:
     'A₄ has order 12 and exactly 10 subgroups (orders 1, 2, 3, 4, 12) — notably NO subgroup of order 6.',
-  defaultSubgroupId: 'a4-C3-1',
+  defaultSubgroupId: 'a4-A4-1',
   geometry: TETRAHEDRON_GEOMETRY,
   elements: A4_ELEMENTS,
   elementMap: new Map(A4_ELEMENTS.map((el) => [el.id, el])),

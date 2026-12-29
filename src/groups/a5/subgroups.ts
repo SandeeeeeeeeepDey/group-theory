@@ -97,11 +97,21 @@ function labelA5Subgroup(
   }
   if (order === 2) {
     const gen = nonTrivial[0];
-    return { name: `⟨${gen}⟩`, copyLabel: `Edge axis #${idx + 1}`, generators: [gen] };
+    const el = elementMap.get(gen)!;
+    return {
+      name: `⟨${gen}⟩`,
+      copyLabel: `#${el.pattern.familyIndex} · ${el.pattern.shortAxisLabel}`,
+      generators: [gen],
+    };
   }
   if (order === 3) {
     const gen = nonTrivial[0];
-    return { name: `⟨${gen}⟩`, copyLabel: `Face axis #${idx + 1}`, generators: [gen] };
+    const el = elementMap.get(gen)!;
+    return {
+      name: `⟨${gen}⟩`,
+      copyLabel: `#${el.pattern.familyIndex} · ${el.pattern.shortAxisLabel}`,
+      generators: [gen],
+    };
   }
   if (order === 4) {
     const fixed = fixedFrameSymbol(ids, elementMap);
@@ -113,23 +123,30 @@ function labelA5Subgroup(
   }
   if (order === 5) {
     const gen = nonTrivial[0];
-    return { name: `⟨${gen}⟩`, copyLabel: `Vertex axis #${idx + 1}`, generators: [gen] };
+    const el = elementMap.get(gen)!;
+    return {
+      name: `⟨${gen}⟩`,
+      copyLabel: `#${el.pattern.familyIndex} · ${el.pattern.shortAxisLabel}`,
+      generators: [gen],
+    };
   }
   if (order === 6) {
     const g3 = nonTrivial.find((id) => elementMap.get(id)!.order === 3)!;
     const g2 = nonTrivial.find((id) => elementMap.get(id)!.order === 2)!;
+    const el3 = elementMap.get(g3)!;
     return {
-      name: `S₃ #${idx + 1}`,
-      copyLabel: `Face-pair stabilizer (⟨${g3}⟩, ${g2})`,
+      name: `S₃ #${el3.pattern.familyIndex}`,
+      copyLabel: `${el3.pattern.shortAxisLabel} (⟨${g3}⟩, ${g2})`,
       generators: [g3, g2],
     };
   }
   if (order === 10) {
     const g5 = nonTrivial.find((id) => elementMap.get(id)!.order === 5)!;
     const g2 = nonTrivial.find((id) => elementMap.get(id)!.order === 2)!;
+    const el5 = elementMap.get(g5)!;
     return {
-      name: `D₅ #${idx + 1}`,
-      copyLabel: `Vertex-pair stabilizer (⟨${g5}⟩, ${g2})`,
+      name: `D₅ #${el5.pattern.familyIndex}`,
+      copyLabel: `${el5.pattern.shortAxisLabel} (⟨${g5}⟩, ${g2})`,
       generators: [g5, g2],
     };
   }
@@ -192,7 +209,19 @@ export function buildA5SubgroupClasses(elements: readonly SymmetryElement[]): Su
       };
     });
 
-    instances.sort((a, b) => a.name.localeCompare(b.name));
+    // Keep cyclic / dihedral subgroup copies aligned with their geometric axis pattern order
+    if (order === 2 || order === 3 || order === 5 || order === 6 || order === 10) {
+      const anchorOrder = order === 6 ? 3 : order === 10 ? 5 : order;
+      const getFamilyIdx = (inst: SubgroupInstance) => {
+        const anchorId = inst.elementIds.find(
+          (id) => elementMap.get(id)!.order === anchorOrder,
+        );
+        return anchorId ? elementMap.get(anchorId)!.pattern.familyIndex : 999;
+      };
+      instances.sort((a, b) => getFamilyIdx(a) - getFamilyIdx(b));
+    } else {
+      instances.sort((a, b) => a.name.localeCompare(b.name));
+    }
 
     classes.push({
       key: meta.key,

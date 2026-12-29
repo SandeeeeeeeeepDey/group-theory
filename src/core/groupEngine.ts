@@ -1,3 +1,4 @@
+import { orderSubgroupElements } from './axisPatterns.ts';
 import { composePerm, invertPerm, permKey } from './permutation.ts';
 import type { SymmetryElement } from './types.ts';
 
@@ -45,17 +46,12 @@ export function subgroupClosure(
   return sortSubgroupElements([...memberIds], elementMap);
 }
 
-/** Order subgroup elements cleanly: identity first, then ascending order, then ID. */
+/** Order subgroup elements in canonical geometric-pattern order. */
 export function sortSubgroupElements(
   ids: readonly string[],
   elementMap: ReadonlyMap<string, SymmetryElement>,
 ): string[] {
-  return [...ids].sort((aId, bId) => {
-    const a = elementMap.get(aId)!;
-    const b = elementMap.get(bId)!;
-    if (a.order !== b.order) return a.order - b.order;
-    return a.cycleNotation.localeCompare(b.cycleNotation);
-  });
+  return orderSubgroupElements(ids, elementMap);
 }
 
 /** Check whether subgroup H (given by element IDs) is normal in G. */

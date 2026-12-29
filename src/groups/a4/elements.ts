@@ -1,3 +1,4 @@
+import { alignPoleToHemisphere, sortByPolarClockwise } from '../../core/axisPatterns.ts';
 import {
   centroid3,
   dot3,
@@ -12,7 +13,14 @@ import {
   permOrder,
   permSign,
 } from '../../core/permutation.ts';
-import type { AxisConstruction, Edge, Mat3, SymmetryElement, Vec3 } from '../../core/types.ts';
+import type {
+  AxisConstruction,
+  AxisPatternInfo,
+  Edge,
+  Mat3,
+  SymmetryElement,
+  Vec3,
+} from '../../core/types.ts';
 import { TETRAHEDRON_FACES, TETRAHEDRON_VERTICES } from './geometry.ts';
 
 /**
@@ -43,6 +51,7 @@ function makeElement(
   conjugacyClass: string,
   summary: string,
   axisConstruction: AxisConstruction,
+  pattern: AxisPatternInfo,
 ): SymmetryElement {
   const permutation = vertexPermutationFromMatrix(matrix);
   if (permSign(permutation) !== 1) {
@@ -62,6 +71,7 @@ function makeElement(
     conjugacyClass,
     summary,
     axisConstruction,
+    pattern,
   };
 }
 
@@ -96,20 +106,42 @@ export function buildA4Elements(): SymmetryElement[] {
           'The identity symmetry applies a 0° rotation, leaving all four vertices in their original positions.',
         anchorPoints: [],
       },
+      {
+        axisId: 'a4-identity',
+        familyIndex: 1,
+        familyTotal: 1,
+        subPatternLabel: 'Identity',
+        subPatternOrder: 1,
+        withinSubPatternIndex: 1,
+        subPatternSize: 1,
+        pole: [0, 1, 0],
+        shortAxisLabel: 'e',
+        angleOrder: 0,
+      },
     ),
   );
 
-  // 2. Three 180° rotations about opposite-edge-midpoint axes (X, Y, Z)
-  const edgePairs: readonly { e1: Edge; e2: Edge; axisName: string }[] = [
-    { e1: [0, 1], e2: [2, 3], axisName: 'X-axis' },
-    { e1: [0, 2], e2: [1, 3], axisName: 'Y-axis' },
-    { e1: [0, 3], e2: [1, 2], axisName: 'Z-axis' },
+  // Reference corner facing the viewer (Vertex 1) for clockwise polar traversal
+  const northPole = TETRAHEDRON_VERTICES[0];
+
+  // 2. Three 180° rotations about opposite-edge-midpoint axes (clockwise around Vertex 1)
+  const edgeSeeds: readonly { e1: Edge; e2: Edge; axisName: string; shortLabel: string }[] = [
+    { e1: [0, 1], e2: [2, 3], axisName: 'X-axis', shortLabel: 'X · (1–2 ↔ 3–4)' },
+    { e1: [0, 2], e2: [1, 3], axisName: 'Y-axis', shortLabel: 'Y · (1–3 ↔ 2–4)' },
+    { e1: [0, 3], e2: [1, 2], axisName: 'Z-axis', shortLabel: 'Z · (1–4 ↔ 2–3)' },
   ];
 
-  for (const { e1, e2, axisName } of edgePairs) {
+  const rawEdgePairs = edgeSeeds.map((entry) => {
+    const m1 = midpoint(TETRAHEDRON_VERTICES[entry.e1[0]], TETRAHEDRON_VERTICES[entry.e1[1]]);
+    return { ...entry, pole: alignPoleToHemisphere(m1, northPole) };
+  });
+
+  const edgePairs = sortByPolarClockwise(rawEdgePairs, northPole, (entry) => entry.pole);
+
+  edgePairs.forEach(({ e1, e2, axisName, shortLabel, pole }, idx) => {
     const m1 = midpoint(TETRAHEDRON_VERTICES[e1[0]], TETRAHEDRON_VERTICES[e1[1]]);
     const m2 = midpoint(TETRAHEDRON_VERTICES[e2[0]], TETRAHEDRON_VERTICES[e2[1]]);
-    const axis = normalize3(m1);
+    const axis = pole;
     const matrix = rotationMatrixFromAxisAngle(axis, Math.PI);
     const pairLabel = `{${e1[0] + 1},${e1[1] + 1}} and {${e2[0] + 1},${e2[1] + 1}}`;
 
@@ -128,23 +160,43 @@ export function buildA4Elements(): SymmetryElement[] {
           anchorPoints: [m1, m2],
           highlightEdges: [e1, e2],
         },
+        {
+          axisId: `a4-edge-${axisName.toLowerCase()}`,
+          familyIndex: idx + 1,
+          familyTotal: 3,
+          subPatternLabel: 'Opposite Edges',
+          subPatternOrder: 1,
+          withinSubPatternIndex: idx + 1,
+          subPatternSize: 3,
+          pole: axis,
+          shortAxisLabel: shortLabel,
+          angleOrder: 0,
+        },
       ),
     );
-  }
+  });
 
-  // 3. Eight ±120° rotations about vertex-to-opposite-face-centroid axes
-  for (let vIdx = 0; vIdx < 4; vIdx++) {
+  // 3. Eight ±120° rotations: Vertex 1 facing you first, then base vertices clockwise
+  const orderedVertices = sortByPolarClockwise(
+    [0, 1, 2, 3],
+    northPole,
+    (vIdx) => TETRAHEDRON_VERTICES[vIdx],
+  );
+
+  orderedVertices.forEach((vIdx, orderIdx) => {
     const vertex = TETRAHEDRON_VERTICES[vIdx];
     const oppFace = TETRAHEDRON_FACES[vIdx];
     const faceCenter = centroid3(oppFace.map((idx) => TETRAHEDRON_VERTICES[idx]));
     const axis = normalize3(vertex);
     const faceVertLabels = oppFace.map((idx) => idx + 1).join(', ');
+    const angleSpecs = [
+      { dir: 1 as const, angleOrder: 0, angleLabel: '+120°', conjugacyClass: '3-cycles (class A)' },
+      { dir: -1 as const, angleOrder: 1, angleLabel: '−120°', conjugacyClass: '3-cycles (class B)' },
+    ];
 
-    for (const dir of [1, -1] as const) {
+    for (const { dir, angleOrder, angleLabel, conjugacyClass } of angleSpecs) {
       const signedAngle = (dir * 2 * Math.PI) / 3;
       const matrix = rotationMatrixFromAxisAngle(axis, signedAngle);
-      const angleLabel = dir === 1 ? '+120°' : '−120°';
-      const conjugacyClass = dir === 1 ? '3-cycles (class A)' : '3-cycles (class B)';
 
       elements.push(
         makeElement(
@@ -162,10 +214,22 @@ export function buildA4Elements(): SymmetryElement[] {
             highlightVertices: [vIdx],
             highlightFaces: [vIdx],
           },
+          {
+            axisId: `a4-vf-${vIdx + 1}`,
+            familyIndex: orderIdx + 1,
+            familyTotal: 4,
+            subPatternLabel: 'Vertex → Face',
+            subPatternOrder: 1,
+            withinSubPatternIndex: orderIdx + 1,
+            subPatternSize: 4,
+            pole: axis,
+            shortAxisLabel: `V${vIdx + 1} → F{${faceVertLabels.replace(/, /g, ',')}}`,
+            angleOrder,
+          },
         ),
       );
     }
-  }
+  });
 
   return elements;
 }

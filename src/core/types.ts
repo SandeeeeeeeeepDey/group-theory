@@ -69,6 +69,44 @@ export interface PolyhedronGeometry {
   axisHalfLength: number;
 }
 
+/**
+ * Viewport presentation mode:
+ *  - `'fixed'`: keeps the polyhedron stationary in its home orientation while
+ *    revealing the full geometric axis family, traversal path, and in-place
+ *    orbital motion cues so learners can build a stable mental map.
+ *  - `'referential'`: animates the polyhedron from the identity wireframe to
+ *    the active rotation, centralizing each individual movement.
+ */
+export type ViewMode = 'fixed' | 'referential';
+
+/**
+ * Geometric sequence metadata placing a rotation inside its axis family's
+ * memorable spatial pattern (e.g. 3 golden rectangles, 4 cube diagonals,
+ * 5 orthogonal frames, or vertices 1 → 2 → 3 → 4).
+ */
+export interface AxisPatternInfo {
+  /** Stable identifier shared by all rotations about the same geometric axis. */
+  axisId: string;
+  /** 1-based index of this axis inside its AxisKind family in the full group. */
+  familyIndex: number;
+  /** Total distinct axes of this AxisKind in the full group (e.g. 3, 4, 6, 10, 15). */
+  familyTotal: number;
+  /** Geometric sub-pattern name (e.g. "YZ Golden Rect.", "Cube Diagonals", "Frame #1 · XYZ"). */
+  subPatternLabel: string;
+  /** 1-based sort order of this sub-pattern inside the axis family. */
+  subPatternOrder: number;
+  /** 1-based position of this axis inside its sub-pattern (e.g. 1..2, 1..3, 1..4). */
+  withinSubPatternIndex: number;
+  /** Total axes belonging to this sub-pattern. */
+  subPatternSize: number;
+  /** Canonical unit pole vector used to lay out badges and traversal paths cleanly. */
+  pole: Vec3;
+  /** Concise geometric axis label shown in grouped pattern lists (e.g. "V1 ↔ V4", "X-axis"). */
+  shortAxisLabel: string;
+  /** Sort key ordering multiple angles around the same axis (e.g. +72°, +144°, −144°, −72°). */
+  angleOrder: number;
+}
+
 /** A single rotational symmetry element inside a finite point group. */
 export interface SymmetryElement {
   /** Stable unique identifier within the group (e.g. "e", "(1 2)(3 4)"). */
@@ -93,6 +131,8 @@ export interface SymmetryElement {
   summary: string;
   /** Exact geometric construction of this element's rotation axis. */
   axisConstruction: AxisConstruction;
+  /** Structured spatial pattern info for fixed-frame exploration & ordered stepping. */
+  pattern: AxisPatternInfo;
 }
 
 /** One subgroup instance inside a group's subgroup lattice. */

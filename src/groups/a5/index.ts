@@ -22,7 +22,7 @@ export const a5Group: GroupDefinition = {
     'The icosahedron’s 15 opposite-edge-midpoint axes split uniquely into 5 mutually perpendicular triples (frames). Every rotation permutes those 5 frames by a unique even permutation, giving an exact isomorphism I ≅ A₅.',
   keyTheoremNote:
     'A₅ has order 60 and exactly 59 subgroups across 9 conjugacy classes — and is the smallest non-abelian simple group (zero proper normal subgroups).',
-  defaultSubgroupId: 'a5-A4-1',
+  defaultSubgroupId: 'a5-A5-1',
   geometry: ICOSAHEDRON_GEOMETRY,
   elements: A5_ELEMENTS,
   elementMap: new Map(A5_ELEMENTS.map((el) => [el.id, el])),

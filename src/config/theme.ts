@@ -43,11 +43,19 @@ export interface ThemeConfig {
     rimIntensity: number;
     axisGlowOpacity: number;
     faceHighlightOpacity: number;
+    familyAxisOpacity: number;
+    familyAxisSubpatternOpacity: number;
+    patternPathOpacity: number;
+    patternBadgeBg: string;
+    patternBadgeText: string;
+    motionRingOpacity: number;
   };
   axisColors: Record<AxisKind, string>;
   motion: {
     /** Duration (ms) for animating from identity to a target symmetry element */
     rotationDurationMs: number;
+    /** Duration (ms) for the in-place orbital bead sweep in Fixed mode */
+    fixedSweepDurationMs: number;
     /** Pause (ms) between steps when auto-playing through a subgroup */
     autoplayPauseMs: number;
     /** Gentle idle float/tilt disabled by default for mathematical precision */
@@ -57,6 +65,7 @@ export interface ThemeConfig {
 
 const SHARED_MOTION = {
   rotationDurationMs: 1150,
+  fixedSweepDurationMs: 900,
   autoplayPauseMs: 900,
   autoOrbitSpeed: 0.12,
 } as const;
@@ -91,6 +100,12 @@ export const THEMES: Record<ThemeId, ThemeConfig> = {
       rimIntensity: 0.7,
       axisGlowOpacity: 0.16,
       faceHighlightOpacity: 0.34,
+      familyAxisOpacity: 0.18,
+      familyAxisSubpatternOpacity: 0.44,
+      patternPathOpacity: 0.34,
+      patternBadgeBg: 'rgba(11, 14, 20, 0.9)',
+      patternBadgeText: '#eef2f9',
+      motionRingOpacity: 0.42,
     },
     axisColors: {
       identity: '#9A72AC',
@@ -130,6 +145,12 @@ export const THEMES: Record<ThemeId, ThemeConfig> = {
       rimIntensity: 0.55,
       axisGlowOpacity: 0.18,
       faceHighlightOpacity: 0.38,
+      familyAxisOpacity: 0.22,
+      familyAxisSubpatternOpacity: 0.5,
+      patternPathOpacity: 0.38,
+      patternBadgeBg: 'rgba(255, 251, 240, 0.96)',
+      patternBadgeText: '#23211e',
+      motionRingOpacity: 0.48,
     },
     axisColors: {
       identity: '#7b4b94',       // Plum ink
@@ -146,3 +167,14 @@ export const THEME_LIST: readonly ThemeConfig[] = [THEMES['3b1b'], THEMES.sketch
 
 /** Default theme kept for backward-compatible static imports. */
 export const THEME: ThemeConfig = THEMES['3b1b'];
+
+/** Pick dark or light ink with highest contrast against a 6-digit hex fill color. */
+export function contrastingInk(hex: string): string {
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return '#0b0e14';
+  const r = parseInt(clean.slice(0, 2), 16) / 255;
+  const g = parseInt(clean.slice(2, 4), 16) / 255;
+  const b = parseInt(clean.slice(4, 6), 16) / 255;
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return lum > 0.52 ? '#11151d' : '#fffdf7';
+}

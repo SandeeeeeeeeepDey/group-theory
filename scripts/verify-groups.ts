@@ -9,7 +9,7 @@
  *  - Exact subgroup counts (A₄: 10 across 5 classes, A₅: 59 across 9 classes)
  *  - Normality invariants (A₄ has 1 proper normal subgroup V₄; A₅ is simple!)
  */
-import { mat3Equal, mulMat3 } from '../src/core/math3d.ts';
+import { mat3Equal, mulMat3, norm3, sameAxisLine } from '../src/core/math3d.ts';
 import { composePerm, permKey, permSign } from '../src/core/permutation.ts';
 import { GROUP_REGISTRY } from '../src/core/registry.ts';
 
@@ -45,6 +45,36 @@ for (const group of GROUP_REGISTRY) {
       );
     }
   }
+
+  // 3b. Axis pattern metadata invariants
+  const axisById = new Map<string, (typeof group.elements)[number]>();
+  const familyAxisIds = new Map<string, Set<string>>();
+  for (const el of group.elements) {
+    const p = el.pattern;
+    assert(p.familyIndex >= 1 && p.familyIndex <= p.familyTotal, `${group.symbol}: invalid familyIndex for ${el.id}`);
+    assert(p.subPatternLabel.length > 0, `${group.symbol}: missing subPatternLabel for ${el.id}`);
+    assert(Math.abs(norm3(p.pole) - 1) < 1e-4, `${group.symbol}: pattern pole not unit length for ${el.id}`);
+    const existing = axisById.get(p.axisId);
+    if (existing) {
+      assert(
+        sameAxisLine(existing.axis, el.axis, 1e-4),
+        `${group.symbol}: elements sharing axisId ${p.axisId} do not share an axis line`,
+      );
+      assert(
+        existing.pattern.familyIndex === p.familyIndex,
+        `${group.symbol}: inconsistent familyIndex for axisId ${p.axisId}`,
+      );
+    } else {
+      axisById.set(p.axisId, el);
+    }
+    const kindSet = familyAxisIds.get(el.axisConstruction.kind) ?? new Set<string>();
+    kindSet.add(p.axisId);
+    familyAxisIds.set(el.axisConstruction.kind, kindSet);
+  }
+  const patternSummary = [...familyAxisIds.entries()]
+    .map(([k, ids]) => `${k}:${ids.size}`)
+    .join(', ');
+  console.log(`  Axis patterns verified: ${patternSummary}`);
 
   // 4. Subgroup classes summary
   const summary = group.subgroupClasses.map((c) => `${c.key}(|H|=${c.order}, ×${c.subgroups.length}${c.isNormal ? ', normal' : ''})`);
